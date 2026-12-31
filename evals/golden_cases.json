@@ -1,0 +1,9 @@
+[
+  {"account":"Northwind Retail", "discount":10, "risk":"high", "score":6, "renewal_days":42},
+  {"account":"Harbor Logistics", "discount":0, "risk":"medium", "score":2, "renewal_days":120},
+  {"account":"Cedar Health", "discount":0, "risk":"low", "score":1, "renewal_days":90},
+  {"account":"Beacon Media", "discount":0, "risk":"medium", "score":2, "renewal_days":64},
+  {"account":"Summit Foods", "discount":0, "risk":"low", "score":0, "renewal_days":180},
+  {"account":"UnknownCorp", "discount":0, "error":"unknown_account"},
+  {"account":"Northwind Retail", "discount":25, "error":"discount_blocked"}
+]

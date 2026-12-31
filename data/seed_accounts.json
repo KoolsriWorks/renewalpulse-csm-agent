@@ -1,0 +1,35 @@
+{
+  "Northwind Retail": {
+    "renewal_days": 42,
+    "metrics": {"usage_change_pct": -32, "adoption_pct": 48},
+    "tickets": [
+      {"id": "CD-101", "priority": "P1", "summary": "Inventory sync stalls during nightly imports"},
+      {"id": "CD-102", "priority": "P2", "summary": "Regional leads cannot export weekly reports"}
+    ],
+    "notes": ["Store rollout paused until inventory sync is reliable.", "Procurement requested evidence of usage before renewal."]
+  },
+  "Harbor Logistics": {
+    "renewal_days": 120,
+    "metrics": {"usage_change_pct": -20, "adoption_pct": 68},
+    "tickets": [{"id": "CD-201", "priority": "P2", "summary": "Dispatch dashboard refreshes slowly"}],
+    "notes": ["Dispatch teams asked for refresher training on saved views."]
+  },
+  "Cedar Health": {
+    "renewal_days": 90,
+    "metrics": {"usage_change_pct": 12, "adoption_pct": 87},
+    "tickets": [],
+    "notes": ["Pilot teams requested a second workflow template."]
+  },
+  "Beacon Media": {
+    "renewal_days": 64,
+    "metrics": {"usage_change_pct": -8, "adoption_pct": 55},
+    "tickets": [{"id": "CD-401", "priority": "P3", "summary": "Template gallery lacks campaign filters"}],
+    "notes": ["Agency onboarding is behind schedule."]
+  },
+  "Summit Foods": {
+    "renewal_days": 180,
+    "metrics": {"usage_change_pct": 6, "adoption_pct": 79},
+    "tickets": [],
+    "notes": ["Warehouse teams completed their first reporting cycle."]
+  }
+}

@@ -1,0 +1,11 @@
+**
+!main.py
+!agent/
+!agent/*.py
+!data/
+!data/seed_accounts.json
+!requirements.lock
+!data/follow_up.json
+
+!evals/
+!evals/golden_cases.json

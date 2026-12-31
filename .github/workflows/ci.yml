@@ -1,0 +1,51 @@
+name: Offline checks
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Reject private files and non-example email addresses
+        run: |
+          python - <<'PY'
+          import re
+          import subprocess
+          from pathlib import Path
+
+          private = re.compile(rb'-----BEGIN (?:[A-Z0-9 ]+ )?PRIVATE KEY-----|AIza[\w-]{35}|"type"\s*:\s*"service_account"')
+          email = re.compile(rb'[\w.+-]+@([\w.-]+\.[a-z]{2,})\b', re.I)
+          tracked = subprocess.check_output(['git', 'ls-files', '-z'])
+          for name in tracked.split(b'\0'):
+              if not name:
+                  continue
+              path = Path(name.decode())
+              if path.is_symlink():
+                  raise SystemExit('Unexpected symlink in repository')
+              if path.name != '.env.example' and any(path.match(p) for p in (
+                  '.env', '.env.*', '*.pem', '*.key', '*.db', '*.sqlite*', '*.tfstate*',
+                  '*.tfvars*', '*credentials*.json', '*service-account*.json',
+              )):
+                  raise SystemExit('Remove local configuration, credentials or state')
+              data = path.read_bytes()
+              if private.search(data):
+                  raise SystemExit('Possible credential detected')
+              for domain in email.findall(data.lower()):
+                  if not domain.endswith((b'.example', b'.invalid', b'.test')) and domain not in (
+                      b'example.com', b'example.org', b'example.net',
+                  ):
+                      raise SystemExit('Use synthetic email addresses only')
+          PY
+      - run: python -m compileall -q main.py agent evals
+      - run: python -m pip install -r requirements.lock
+      - run: python -m unittest discover -s evals

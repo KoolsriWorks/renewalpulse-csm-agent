@@ -1,0 +1,5 @@
+google-adk==2.11.0
+google-genai==2.34.0
+pydantic==2.14.4
+opentelemetry-api==1.42.1
+opentelemetry-sdk==1.42.1

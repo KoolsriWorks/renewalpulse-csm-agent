@@ -1,0 +1,8 @@
+{
+  "Northwind Retail": {
+    "renewal_days": 28,
+    "metrics": {"usage_change_pct": -14, "adoption_pct": 55},
+    "tickets": [{"id": "CD-102", "priority": "P2", "summary": "Regional leads cannot export weekly reports"}],
+    "notes": ["The inventory sync ticket is no longer on the open list. Confirm its disposition.", "Store leads requested onboarding for inactive teams."]
+  }
+}
