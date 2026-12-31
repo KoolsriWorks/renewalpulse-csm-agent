@@ -66,6 +66,8 @@ async def run_review(args):
             if args.track_date:
                 tracking = dict(database=args.db, as_of=args.track_date, completed=args.action_completed)
             result = await asyncio.wait_for(advise(facts, prior, client, tracking=tracking, routing=args.routing), timeout=120)
+            if result['fallback']:
+                print('DEGRADED: drafter HTTP 503. Using local template with the validated plan. No retry.')
             if result['outcome']:
                 print('\nOutcome tracker:\n' + result['outcome'])
             print('Next step:', result['action'])

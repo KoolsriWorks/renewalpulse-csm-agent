@@ -51,13 +51,15 @@ class Stage:
         call['seconds'] = round(perf_counter() - self.call_started, 6)
         call['served'] = safe_model(llm_response.model_version)
         call['status'] = 'error' if llm_response.error_code else 'ok'
+        if (llm_response.custom_metadata or {}).get('template_fallback'):
+            call['status'] = 'fallback_503'
         usage = llm_response.usage_metadata
         for key, attr in COUNTERS.items():
             call[key] = 0 if self.requested == 'offline' else getattr(usage, attr, None)
 
     def end(self, callback_context):
         self.elapsed = perf_counter() - self.started
-        self.status = 'ok'
+        self.status = 'fallback_503' if any(c['status'] == 'fallback_503' for c in self.calls) else 'ok'
 
     def finish(self):
         if self.status == 'running':
@@ -73,6 +75,10 @@ class Stage:
 class ReviewMetrics:
     def __init__(self):
         self.stages = []
+
+    @property
+    def degraded(self):
+        return any(stage.status == 'fallback_503' for stage in self.stages)
 
     def attach(self, agent):
         model = getattr(agent, 'model', None)
@@ -90,7 +96,7 @@ class ReviewMetrics:
         calls = [c for row in rows for c in row['calls']]
         totals = aggregate(calls)
         payload = dict(event='review_metrics', route=route, trace_id=f'{span.get_span_context().trace_id:032x}',
-                       status='ok' if success else 'error', seconds=round(elapsed, 6),
+                       status=('degraded' if self.degraded else 'ok') if success else 'error', seconds=round(elapsed, 6),
                        agents=rows, tokens=totals, calls=len(calls))
         print(json.dumps(payload), file=sys.stderr)
         if capture is not None:
@@ -113,6 +119,6 @@ class ReviewMetrics:
             if label not in ('offline', 'rules'):
                 label += ' → ' + ', '.join(sorted({c['served'] for c in row['calls']}))
             if row['status'] != 'ok':
-                label += ' (interrupted)'
+                label += f" ({row['status']})"
             line(row['agent'], row['seconds'], row['calls'], row['tokens'], label)
         line('ADK workflow', elapsed, calls, totals, payload['status'])

@@ -45,3 +45,40 @@ class WireTests(unittest.IsolatedAsyncioTestCase):
             self.assertIsInstance(schema, types.Schema)
             self.assertEqual(set(schema.required), fields)
             self.assertIsNone(schema.additional_properties)
+
+    @patch.dict(os.environ, {'FAST_MODEL':'gemini-3.8-flash', 'PLAN_MODEL':'gemini-pro-latest',
+                             'GEMINI_API_KEY':'local-fixture'}, clear=True)
+    async def test_drafter_unavailable(self):
+        from google.genai.errors import ServerError
+        from agent.workflow import SetupError
+        facts = review_account('Northwind Retail')
+        for failure, benchmark in [(4, False), (4, True), (3, False)]:
+            responses = iter([types.Part.from_function_call(name='get_review_evidence', args={}),
+                              types.Part.from_text(text='Usage declined.'),
+                              types.Part.from_text(text='{"action_index":1,"agenda":"Review CD-101."}')])
+            calls = []
+
+            async def generate(self, *, model, contents, config):
+                calls.append(model)
+                if len(calls) == failure:
+                    raise ServerError(503, {'error': {'status':'UNAVAILABLE','message':'private details'}})
+                return types.GenerateContentResponse(candidates=[types.Candidate(
+                    content=types.Content(role='model', parts=[next(responses)]), finish_reason='STOP')])
+
+            log = io.StringIO()
+            with redirect_stderr(log), patch.object(AsyncModels, 'generate_content', generate), live_client('studio') as client:
+                if benchmark or failure == 3:
+                    with self.assertRaisesRegex(SetupError, '503'):
+                        await advise(facts, '', client, capture={} if benchmark else None)
+                else:
+                    result = await advise(facts, '', client)
+                    self.assertEqual(result['agenda'], 'Review CD-101.')
+                    self.assertTrue(result['fallback'])
+                    self.assertIn('Northwind Retail', result['draft'])
+                    metrics = next(json.loads(line) for line in log.getvalue().splitlines()
+                                   if '"event": "review_metrics"' in line)
+                    self.assertEqual(metrics['status'], 'degraded')
+                    self.assertEqual(metrics['agents'][2]['status'], 'fallback_503')
+                    self.assertIsNone(metrics['tokens']['total'])
+            self.assertEqual(len(calls), failure)
+            self.assertNotIn('private details', log.getvalue())
