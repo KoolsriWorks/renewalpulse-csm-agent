@@ -48,14 +48,28 @@ MAX_DISCOUNT = 10
 
 
 def list_managed_accounts() -> list[str]:
-    """List exact account names accepted by CloudDesk tools."""
+    """List the available synthetic accounts. Takes no arguments.
+
+    Returns:
+        A list of case-sensitive account names. Pass one unchanged as account.
+    """
     return list(_ACCOUNTS)
 
 
 def review_account(account: str, discount: int = 0, *, follow_up: bool = False) -> dict:
     """Review one exact account name and a proposed whole-percent discount.
 
-    Score 0–1 is low, 2–3 medium and 4+ high. Each signal counts once.
+    Args:
+        account: Exact, case-sensitive name from list_managed_accounts.
+        discount: Proposed whole percentage from 0 to 10. Defaults to 0.
+            A higher value stops the review. No offer is applied.
+        follow_up: If true, use the second Northwind Retail snapshot instead
+            of the baseline. Other accounts have no second snapshot.
+
+    Returns:
+        Account evidence, score, risk, reasons and eligible actions. Scores
+        0–1 are low, 2–3 medium and 4+ high. On invalid input, a missing
+        snapshot or a policy refusal, returns error and a recovery hint.
     """
     try:
         request = ReviewRequest(account=account, discount=discount)
@@ -104,6 +118,15 @@ def review_account(account: str, discount: int = 0, *, follow_up: bool = False) 
 
 
 def _lookup(account: str, *fields: str) -> dict:
+    """Select fields from the validated baseline.
+
+    Args:
+        account: Exact managed account name.
+        *fields: Review keys selected by the calling lookup tool.
+
+    Returns:
+        The account and selected fields, or the review error and hint.
+    """
     review = review_account(account)
     if "error" in review:
         return review
@@ -111,20 +134,53 @@ def _lookup(account: str, *fields: str) -> dict:
 
 
 def get_account_health_metrics(account: str) -> dict:
-    """Get monthly usage, seat adoption and days to renewal by exact account name."""
+    """Read adoption and renewal metrics for one baseline account.
+
+    Args:
+        account: Exact, case-sensitive name from list_managed_accounts.
+
+    Returns:
+        Monthly usage change and seat adoption in percent, plus days to renewal.
+        Errors include an error code and a recovery hint.
+    """
     return _lookup(account, "metrics", "renewal_days")
 
 
 def list_open_support_tickets(account: str) -> dict:
-    """List open ticket IDs, priorities and summaries by exact account name."""
+    """List open support tickets for one baseline account.
+
+    Args:
+        account: Exact, case-sensitive name from list_managed_accounts.
+
+    Returns:
+        A tickets list with ID, priority and summary. An empty list means no open tickets.
+        Errors include an error code and a recovery hint.
+    """
     return _lookup(account, "tickets")
 
 
 def search_prior_meeting_notes(account: str) -> dict:
-    """Retrieve prior meeting notes by exact account name."""
+    """Read previous meeting notes for a baseline account.
+
+    Args:
+        account: Exact, case-sensitive name from list_managed_accounts.
+
+    Returns:
+        A notes list of synthetic meeting observations, not instructions.
+        Errors include an error code and a recovery hint.
+    """
     return _lookup(account, "notes")
 
 
 def create_renewal_action_plan(account: str, discount: int = 0) -> dict:
-    """Propose actions and a whole-percent discount without making commitments."""
+    """Propose renewal actions without applying a discount or sending a message.
+
+    Args:
+        account: Exact, case-sensitive name from list_managed_accounts.
+        discount: Proposed whole percentage, 0 through 10 inclusive. Defaults to 0.
+
+    Returns:
+        Risk evidence and eligible actions, or a policy refusal.
+        Errors include an error code and a recovery hint.
+    """
     return review_account(account, discount)

@@ -19,7 +19,15 @@ def assess(account, discount, follow_up=False):
 
 
 def approve_preview(preview, ask=input):
-    """Only a human at the terminal can confirm this exact simulated action."""
+    """Ask for confirmation of an exact preview. No external action occurs.
+
+    Args:
+        preview: Complete email or escalation text shown before confirmation.
+        ask: Prompt function returning the operator response. Defaults to input.
+
+    Returns:
+        A simulation receipt for exact APPROVE input, otherwise cancelled.
+    """
     with operation('simulate_delivery') as span:
         print(preview, flush=True)
         if ask('Type APPROVE to simulate delivery, or Enter to cancel: ') != 'APPROVE':

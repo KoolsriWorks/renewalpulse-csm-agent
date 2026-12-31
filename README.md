@@ -34,9 +34,31 @@ Choose one authorized provider. Set `FAST_MODEL` and `PLAN_MODEL` to supported G
 * `python main.py --mode studio`: supply `GEMINI_API_KEY` through a secure environment injector, such as a secret manager. Leave `GOOGLE_API_KEY` unset. No dotenv files are loaded.
 * `python main.py --mode vertex`: use approved Application Default Credentials with prediction permission and set `GOOGLE_CLOUD_PROJECT` and `GOOGLE_CLOUD_LOCATION`. Unset both API key variables. Never use an administrator account as the runtime identity.
 
-## Optional infrastructure
+## Infrastructure as Code: optional Cloud Run Job
 
-The container runs the CLI as a non-root user. The Terraform example provisions a Cloud Run Job, a dedicated service account and prediction role, not a public service. Supply an accessible image, project, region, location and model IDs. Requires enabled APIs and authorized provisioning. For static validation use `terraform -chdir=terraform init -backend=false` then `terraform -chdir=terraform validate`. Review deployment costs, IAM and logging before use. No job runs during validation. Container memory is ephemeral. CI runs the offline suite; it does not certify live model quality or deploy infrastructure.
+[Terraform configuration](terraform/main.tf) · [Inputs](terraform/variables.tf) · [Outputs](terraform/outputs.tf) · [Provider lock](terraform/.terraform.lock.hcl) · [Validation workflow](.github/workflows/ci.yml)
+
+```mermaid
+flowchart LR
+  Image[Container image] --> Job[Cloud Run Job]
+  SA[Dedicated service account] -->|runtime identity| Job
+  Role[Project prediction role] -->|IAM binding| SA
+  Job -->|ADC| Model[Vertex AI]
+```
+
+Terraform defines a `google_cloud_run_v2_job` for one synthetic Northwind review. It attaches a dedicated `google_service_account`. A `google_project_iam_custom_role` grants only `aiplatform.endpoints.predict` through a `google_project_iam_member` binding. The job uses Application Default Credentials, not a stored API key. It has no public endpoint, no scheduled trigger and no automatic job retries. Its SQLite history is ephemeral.
+
+Supply an existing `project_id` with enabled APIs, an accessible container `image` (prefer a digest), and available `fast_model` and `plan_model` IDs. Check the job `region` and model `location` separately. Outputs expose `job_name` and `runtime_service_account`.
+
+Run the same checks as CI from the repository root with Terraform 1.9.8:
+
+```sh
+terraform -chdir=terraform fmt -check -diff
+terraform -chdir=terraform init -backend=false -input=false -lockfile=readonly
+terraform -chdir=terraform validate
+```
+
+Initialization downloads the locked provider. These checks do not deploy resources, run the job, or verify cloud permissions, image access or model availability. Review IAM, logging and costs before any separate deployment.
 
 ## Agent timing and usage
 
